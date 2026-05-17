@@ -1,18 +1,28 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image"; // 🌟 追加: Next.jsの画像コンポーネントをインポート
+import { CHARACTER_MAP } from "./zzz/constants";
+import { findAvatarList, getAvatarId, calculateScore, calculateFinalStats } from "./zzz/utils";
+import CharacterStats from "./components/CharacterStats";
+import WeaponInfo from "./components/WeaponInfo";
+import UidForm from "./components/UidForm";
+import ScoreDisplay from "./components/ScoreDisplay";
+import DiskList from "./components/DiskList";
 
 export default function Home() {
   const [uid, setUid] = useState("");
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(0);
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/zzz?uid=${uid}`);
+      const res = await fetch(`/api/zzz?uid=${uid}&_t=${Date.now()}`);
       const result = await res.json();
       setData(result);
+      setSelectedIndex(0);
     } catch (error) {
       alert("データの取得に失敗しました");
     } finally {
@@ -20,102 +30,94 @@ export default function Home() {
     }
   };
 
-  // 1人目のキャラ
-  const firstAvatar = data?.PlayerInfo?.ShowcaseDetail?.AvatarList?.[0];
+  const showcaseDetail = data?.PlayerInfo?.ShowcaseDetail || data?.playerInfo?.showcaseDetail || data?.showcaseDetail;
+  const avatarList = findAvatarList(showcaseDetail);
+  const currentAvatar = avatarList[selectedIndex];
+  const avatarId = getAvatarId(currentAvatar);
+  const weaponData = currentAvatar?.Weapon || currentAvatar?.weapon;
 
-  // キャラクターオブジェクト内の「配列（リスト）」を自動で探す
-  const findEquipmentArray = (avatar: any) => {
-    if (!avatar) return { keyName: "なし", array: [] };
-    
-    // EquipList, Equipments, EquipmentList などの候補を自動探索
-    for (const key of Object.keys(avatar)) {
-      if (Array.isArray(avatar[key]) && key.toLowerCase().includes("equip")) {
-        return { keyName: key, array: avatar[key] };
-      }
-    }
-    // 見つからなければ一般的な候補を直接探す
-    const fallbackKey = "EquipList"; 
-    return { keyName: `未検出（暫定で${fallbackKey}）`, array: avatar[fallbackKey] || [] };
-  };
+  const diskArray = currentAvatar?.EquippedList || currentAvatar?.equippedList || [];
+  const diskSlot1 = diskArray.find((item: any) => String(item.Slot || item.slot) === "1");
 
-  const { keyName: diskKeyName, array: diskArray } = findEquipmentArray(firstAvatar);
-
-// スコア計算関数（確定版）
-  const calculateScore = (equipments: any[]) => {
-    let totalScore = 0;
-    if (!equipments || equipments.length === 0) return "0.0";
-
-    equipments.forEach((item: any) => {
-      const disk = item.Equipment;
-      if (!disk) return;
-
-      // サブステータス配列の取得
-      const subPropKey = Object.keys(disk).find(k => Array.isArray(disk[k]) && k.toLowerCase().includes("prop")) || "SubPropList";
-      const subProps = disk[subPropKey];
-
-      if (Array.isArray(subProps)) {
-        subProps.forEach((prop: any) => {
-          const propId = prop.PropertyId;
-          const rawValue = prop.PropertyValue || 0;
-          
-          // 550 という数値を 5.5 (%) に直すために 100 で割る
-          const actualValue = rawValue / 100;
-
-          // 11103 = 会心率 -> 2倍
-          if (propId === 11103) {
-            totalScore += (actualValue * 2);
-          }
-          // 11104 = 会心ダメージ -> 1倍
-          if (propId === 11104) {
-            totalScore += actualValue;
-          }
-        });
-      }
-    });
-
-    return totalScore.toFixed(1);
-  };
-
-  // 関数呼び出し（シンプルにスコアだけ受け取る）
   const score = calculateScore(diskArray);
+  const finalStats = calculateFinalStats(avatarId, weaponData, diskArray);
 
   return (
-    <main className="min-h-screen bg-black text-yellow-400 p-8 flex flex-col items-center">
-      <h1 className="text-4xl font-black italic mb-8 uppercase">ZZZ Score Checker</h1>
+    <main className="min-h-screen bg-black text-yellow-400 p-6 flex flex-col items-center">
+      <h1 className="text-3xl font-black italic mb-6 uppercase text-center">ZZZ Score Checker</h1>
 
-      <div className="flex gap-2 mb-8 w-full max-w-md">
-        <input
-          type="text"
-          placeholder="UIDを入力"
-          className="flex-1 bg-zinc-800 border border-zinc-700 text-white px-4 py-2 rounded-lg outline-none focus:border-yellow-400"
-          value={uid}
-          onChange={(e) => setUid(e.target.value)}
-        />
-        <button
-          onClick={fetchData}
-          disabled={loading}
-          className="bg-yellow-400 text-black font-bold px-6 py-2 rounded-lg hover:bg-yellow-500 disabled:opacity-50"
-        >
-          {loading ? "読込中..." : "データ取得"}
-        </button>
-      </div>
+      <UidForm uid={uid} setUid={setUid} fetchData={fetchData} loading={loading} />
 
-      {firstAvatar && (
-              <div className="w-full max-w-md space-y-4">
-                {/* --- スコア表示 --- */}
-                <div className="bg-zinc-900 p-8 rounded-xl border-2 border-yellow-400 text-white text-center shadow-[0_0_30px_rgba(250,204,21,0.15)]">
-                  <h3 className="text-xl font-black italic text-yellow-400 mb-4 tracking-wider">
-                    DRIVER DISK SCORE
-                  </h3>
-                  <p className="text-7xl font-black text-yellow-400 font-mono tracking-tighter">
-                    {score}
-                  </p>
-                  <p className="text-xs text-zinc-500 mt-4 bg-zinc-950 py-2 rounded-lg border border-zinc-800">
-                    計算対象: 会心率 × 2 + 会心ダメージ
-                  </p>
-                </div>
-              </div>
-            )}
+      {/* デバッグ枠はそのまま変更なし */}
+      {currentAvatar && (
+        <div className="w-full max-w-md bg-zinc-900 p-3 my-4 text-[11px] text-green-400 font-mono overflow-auto max-h-60 rounded-lg border-2 border-red-500">
+          <p className="text-white font-black text-xs mb-2">🚨 ディスク1（パーティション1）の生データ検証枠</p>
+          {diskSlot1 ? (
+            <div>
+              <p className="text-yellow-400 font-bold">▼ メインステータス (MainPropertyList):</p>
+              <pre className="bg-zinc-950 p-1 rounded my-1">
+                {JSON.stringify(diskSlot1.Equipment?.MainPropertyList || diskSlot1.equipment?.mainPropertyList || "見つかりません", null, 2)}
+              </pre>
+              
+              <p className="text-yellow-400 font-bold mt-2">▼ サブステータス (RandomPropertyList/SubPropList):</p>
+              <pre className="bg-zinc-950 p-1 rounded my-1">
+                {JSON.stringify(diskSlot1.Equipment?.RandomPropertyList || diskSlot1.Equipment?.SubPropList || diskSlot1.equipment?.randomPropertyList || "見つかりません", null, 2)}
+              </pre>
+            </div>
+          ) : (
+            <p className="text-red-400 italic">「スロット1」と判定されるディスクデータ自体が、配列内に見つかりません。</p>
+          )}
+        </div>
+      )}
+
+      {avatarList.length > 0 && (
+        <div className="w-full max-w-md space-y-4">
+          
+          {/* 🌟 変更: キャラ切り替えタブのデザインとデータ取得方法を修正 */}
+          <div className="flex bg-zinc-900 p-1 rounded-xl border border-zinc-800 gap-1 overflow-x-auto scrollbar-hide">
+            {avatarList.map((avatar: any, index: number) => {
+              const id = getAvatarId(avatar);
+              
+              // constants.ts の変更に合わせて、オブジェクト全体を取得
+              const charData = CHARACTER_MAP[id]; 
+              
+              // オブジェクトから名前とURLを取り出す（データがない場合のフォールバックも用意）
+              const name = charData?.name || `ID: ${id}`;
+              const iconUrl = charData?.iconUrl; 
+              
+              const isSelected = index === selectedIndex;
+              return (
+                <button
+                  key={index}
+                  onClick={() => setSelectedIndex(index)}
+                  className={`flex items-center justify-center gap-2 flex-1 min-w-[max-content] py-2 px-3 text-xs font-bold rounded-lg transition-all ${
+                    isSelected ? "bg-yellow-400 text-black font-black" : "text-zinc-400 hover:bg-zinc-800 hover:text-white"
+                  }`}
+                >
+                  {/* アイコンURLが存在する場合のみ画像を表示 */}
+                  {iconUrl && (
+                    <div className="relative w-5 h-5 overflow-hidden rounded-full border border-black/20 bg-black shrink-0">
+                      <Image
+                        src={iconUrl}
+                        alt={name}
+                        fill
+                        className="object-cover"
+                        sizes="20px"
+                      />
+                    </div>
+                  )}
+                  <span>{name.split("（")[0]}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <ScoreDisplay currentAvatar={currentAvatar} score={score} />
+          <CharacterStats finalStats={finalStats} />
+          <WeaponInfo weapon={weaponData} />
+          <DiskList diskArray={diskArray} />
+        </div>
+      )}
     </main>
   );
 }
