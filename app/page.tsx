@@ -9,6 +9,7 @@ import WeaponInfo from "./components/WeaponInfo";
 import UidForm from "./components/UidForm";
 import ScoreDisplay from "./components/ScoreDisplay";
 import DiskList from "./components/DiskList";
+import CharacterImageBanner from "./components/CharacterImageBanner";
 
 export default function Home() {
   const [uid, setUid] = useState("");
@@ -40,6 +41,7 @@ export default function Home() {
   const diskSlot1 = diskArray.find((item: any) => String(item.Slot || item.slot) === "1");
 
   const score = calculateScore(diskArray);
+  
   const finalStats = calculateFinalStats(avatarId, weaponData, diskArray);
 
   return (
@@ -48,44 +50,17 @@ export default function Home() {
 
       <UidForm uid={uid} setUid={setUid} fetchData={fetchData} loading={loading} />
 
-      {/* デバッグ枠はそのまま変更なし */}
-      {currentAvatar && (
-        <div className="w-full max-w-md bg-zinc-900 p-3 my-4 text-[11px] text-green-400 font-mono overflow-auto max-h-60 rounded-lg border-2 border-red-500">
-          <p className="text-white font-black text-xs mb-2">🚨 ディスク1（パーティション1）の生データ検証枠</p>
-          {diskSlot1 ? (
-            <div>
-              <p className="text-yellow-400 font-bold">▼ メインステータス (MainPropertyList):</p>
-              <pre className="bg-zinc-950 p-1 rounded my-1">
-                {JSON.stringify(diskSlot1.Equipment?.MainPropertyList || diskSlot1.equipment?.mainPropertyList || "見つかりません", null, 2)}
-              </pre>
-              
-              <p className="text-yellow-400 font-bold mt-2">▼ サブステータス (RandomPropertyList/SubPropList):</p>
-              <pre className="bg-zinc-950 p-1 rounded my-1">
-                {JSON.stringify(diskSlot1.Equipment?.RandomPropertyList || diskSlot1.Equipment?.SubPropList || diskSlot1.equipment?.randomPropertyList || "見つかりません", null, 2)}
-              </pre>
-            </div>
-          ) : (
-            <p className="text-red-400 italic">「スロット1」と判定されるディスクデータ自体が、配列内に見つかりません。</p>
-          )}
-        </div>
-      )}
-
       {avatarList.length > 0 && (
-        <div className="w-full max-w-md space-y-4">
-          
-          {/* 🌟 変更: キャラ切り替えタブのデザインとデータ取得方法を修正 */}
+        <div className="w-full max-w-4xl space-y-4">
+          {/* ▼ 復活させたキャラ切り替えタブ ▼ */}
           <div className="flex bg-zinc-900 p-1 rounded-xl border border-zinc-800 gap-1 overflow-x-auto scrollbar-hide">
             {avatarList.map((avatar: any, index: number) => {
               const id = getAvatarId(avatar);
-              
-              // constants.ts の変更に合わせて、オブジェクト全体を取得
               const charData = CHARACTER_MAP[id]; 
-              
-              // オブジェクトから名前とURLを取り出す（データがない場合のフォールバックも用意）
               const name = charData?.name || `ID: ${id}`;
               const iconUrl = charData?.iconUrl; 
-              
               const isSelected = index === selectedIndex;
+              
               return (
                 <button
                   key={index}
@@ -94,7 +69,6 @@ export default function Home() {
                     isSelected ? "bg-yellow-400 text-black font-black" : "text-zinc-400 hover:bg-zinc-800 hover:text-white"
                   }`}
                 >
-                  {/* アイコンURLが存在する場合のみ画像を表示 */}
                   {iconUrl && (
                     <div className="relative w-5 h-5 overflow-hidden rounded-full border border-black/20 bg-black shrink-0">
                       <Image
@@ -111,10 +85,34 @@ export default function Home() {
               );
             })}
           </div>
+          {/* ▲ ここまで ▲ */}
 
-          <ScoreDisplay currentAvatar={currentAvatar} score={score} />
-          <CharacterStats finalStats={finalStats} />
-          <WeaponInfo weapon={weaponData} />
+          
+          {/* キャラ切り替えタブ (既存のまま) */}
+          <div className="flex bg-zinc-900 p-1 rounded-xl border border-zinc-800 gap-1 overflow-x-auto scrollbar-hide">
+            {/* ... map の処理はそのまま ... */}
+          </div>
+
+          {/* 🌟 1. キャラ画像 ＋ キャラステータス（横並び） */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* 左側：キャラ画像（高さが右側と合うように h-full に設定されています） */}
+            <div className="w-full h-[250px] md:h-auto">
+              <CharacterImageBanner currentAvatar={currentAvatar} />
+            </div>
+
+            {/* 右側：キャラステータス（縦リスト形式の CharacterStats） */}
+            <div className="w-full">
+              <CharacterStats finalStats={finalStats} />
+            </div>
+          </div>
+
+          {/* 🌟 2. 音動機ステータス */}
+          <WeaponInfo weapon={weaponData} /> {/* propの名前が weapon か weaponData かは WeaponInfo.tsx に合わせてください */}
+
+          {/* 🌟 3. スコア */}
+          <ScoreDisplay score={score} />
+
+          {/* 🌟 4. ディスクステータス */}
           <DiskList diskArray={diskArray} />
         </div>
       )}

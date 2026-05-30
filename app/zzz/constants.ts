@@ -1,42 +1,80 @@
 // app/zzz/constants.ts
 
-// ▼ 型定義を string から { name: string; iconUrl: string } のオブジェクト型に変更
-export const CHARACTER_MAP: { [key: string]: { name: string; iconUrl: string } } = {
+export const CHARACTER_MAP: { [key: string]: { name: string; iconUrl: string; bannerImageUrl?: string } } = {
   "1051": { 
     name: "イドリー・マーフィー", 
     // ※ここに実際のHoYoLABなどの画像URLを設定します
-    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent-icons/face_1051.png" 
+    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/icon/face_1051.png",
+    bannerImageUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/banner/banner_1051.webp" 
   },
   "1321": { 
     name: "ID: 1321", 
-    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent-icons/face_1321.png" 
+    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/icon/face_1321.png" 
   },
   "1371": { 
     name: "ID: 1371", 
-    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent-icons/face_1371.png" 
+    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/icon/face_1371.png" 
   },
   "1301": { 
     name: "ID: 1301", 
-    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent-icons/face_1301.png" 
+    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/icon/face_1301.png", 
+    bannerImageUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/banner/banner_1301.webp" 
   },
   "1501": { 
     name: "ID: 1501", 
-    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent-icons/face_1501.png" 
+    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/icon/face_1501.png" 
   },
   "1471": { 
     name: "ID: 1471", 
-    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent-icons/face_1471.png" 
+    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/icon/face_1471.png" 
   },
 };
 
-export const WEAPON_MAP: { [key: string]: string } = {
-  "14105": "セイレーンクレードル",
-  "14132": "ID: 14132",
-  "14137": "ID: 14137",
-  "14130": "ID: 14130",
-  "14150": "ID: 14150",
-  "14147": "ID: 14147",
+// 🌟 修正：ステータス情報を持てるように型定義を拡張します
+export const WEAPON_MAP: { 
+  [key: string]: { 
+    name: string; 
+    iconUrl?: string;
+    baseStat?: { name: string; value: string | number };
+    advancedStat?: { name: string; value: string | number };
+  } 
+} = {
+  "14105": { 
+    name: "セイレーンクレードル", 
+    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/weapon/icon/weapon_14105.webp",
+    // 🌟 追加：Lv60時の基礎ステータスと上級ステータスをここに直接書きます
+    baseStat: { name: "基礎攻撃力", value: 714 },
+    advancedStat: { name: "HP%", value: "30.0%" } // ※数値は実際のゲームデータに合わせて変更してください
+  },
+  "14132": { 
+    name: "ID: 14132",
+    baseStat: { name: "基礎攻撃力", value: 684 },
+    advancedStat: { name: "会心率", value: "24.0%" }
+  },
+  "14137": {
+    name: "ID: 14137",
+    baseStat: { name: "基礎攻撃力", value: 684 },
+    advancedStat: { name: "会心率", value: "24.0%" }
+  },
+  "14130": {
+    name: "ID: 14130",
+    baseStat: { name: "基礎攻撃力", value: 684 },
+    advancedStat: { name: "会心率", value: "24.0%" }
+  },
+  "14150": {
+    name: "ID: 14150",
+    baseStat: { name: "基礎攻撃力", value: 684 },
+    advancedStat: { name: "会心率", value: "24.0%" }
+  },
+  "14147": {
+    name: "ID: 14147",
+    baseStat: { name: "基礎攻撃力", value: 684 },
+    advancedStat: { name: "会心率", value: "24.0%" }
+  },
+
+
 };
+
 
 export const STAT_MAP: { [key: string]: { name: string; suffix: string } } = {
   "11103": { name: "HP", suffix: "" },
@@ -53,18 +91,57 @@ export const STAT_MAP: { [key: string]: { name: string; suffix: string } } = {
 };
 
 // 🌟 新機能：セット効果の自動計算辞書
-export const SET_BONUS_MAP: { [setId: string]: { type: "hpPercent" | "atkPercent" | "defPercent"; value: number; name: string } } = {
+export const SET_BONUS_MAP: { [setId: string]: { type: "hpPercent" | "atkPercent" | "defPercent" | "critRate" | "critDmg"; value: number; name: string } } = {
   "3104": { type: "hpPercent", value: 0.10, name: "HPセット候補1" },
+  "3274": { type: "critDmg", value: 0.16, name: "会心ダメージ (おそらく折枝：会心ダメージ16%)" }, 
   "3314": { type: "hpPercent", value: 0.10, name: "HPセット候補2 (おそらく雲嶽山)" }, 
+
   // ※ブラウザのF12で判明したIDをここに追加するだけで、永遠に自動計算されます！
 };
 
-export const BASE_CHARACTER_STATS: { [key: string]: { hp: number; atk: number; def: number } } = {
-  "1051": { hp: 8497, atk: 859, def: 448 }, 
+// キャラクターの全基礎ステータス
+export const BASE_CHARACTER_STATS: { 
+  [key: string]: { 
+    hp: number; 
+    atk: number; 
+    def: number;
+    impact: number;              // 衝撃力（例：110）
+    critRate: number;            // 会心率（例：0.05 = 5%）
+    critDmg: number;             // 会心ダメージ（例：0.50 = 50%）
+    anomalyMastery: number;      // 異常掌握（例：115）
+    anomalyProficiency: number;  // 異常マスタリー（例：114）
+    penetration: number;         // 貫通値/透徹力（例：0）
+    energyRegen: number;         // アドレナリン/エネルギー自動回復（例：1.2）
+  } 
+} = {
+  "1051": { 
+    hp: 8497, 
+    atk: 859, 
+    def: 448,
+    impact: 95,                  // ※ゲーム内の基礎数値を入力してください
+    critRate: 0.194,              // 基本は5% (0.05)
+    critDmg: 0.50,               // 基本は50% (0.50)
+    anomalyMastery: 87,          
+    anomalyProficiency: 90,
+    penetration: 0,
+    energyRegen: 2.0
+  }, 
+  // ...他のキャラも追加していく
 };
 
-export const BASE_WEAPON_STATS: { [key: string]: { atk: number; hpPercent?: number; atkPercent?: number } } = {
+// 武器（音動機）のサブステータス
+export const BASE_WEAPON_STATS: { 
+  [key: string]: { 
+    atk: number; 
+    hpPercent?: number; 
+    atkPercent?: number;
+    critRate?: number;
+    critDmg?: number;
+    // ...その他必要に応じて追加
+  } 
+} = {
   "14105": { atk: 714, hpPercent: 0.30 }, 
+  "14132": { atk: 684, critRate: 0.24 }, // 例
 };
 
 export const CHARACTER_BASE_STATS = BASE_CHARACTER_STATS;

@@ -1,5 +1,5 @@
 // app/zzz/utils.ts
-import { BASE_CHARACTER_STATS, BASE_WEAPON_STATS, SET_BONUS_MAP } from "./constants";
+import { BASE_CHARACTER_STATS, WEAPON_MAP, SET_BONUS_MAP } from "./constants";
 
 export const findAvatarList = (detail: any): any[] => {
   if (!detail) return [];
@@ -34,17 +34,40 @@ export const calculateScore = (equipments: any[]): number => {
 };
 
 export const calculateFinalStats = (avatarId: string, weaponData: any, equipments: any[]) => {
-  const charBase = BASE_CHARACTER_STATS[avatarId] || { hp: 0, atk: 0, def: 0 };
+  // ① 基礎ステータスの取得
+  const charBase = BASE_CHARACTER_STATS[avatarId] || { 
+    hp: 0, atk: 0, def: 0, impact: 0, critRate: 0, critDmg: 0, anomalyMastery: 0, anomalyProficiency: 0, penetration: 0, energyRegen: 0 
+  };
+  
+  // ② 武器のステータスを取得（constants.ts の WEAPON_MAP と連携）
   const weaponId = String(weaponData?.Id || weaponData?.id || "");
-  const weaponBase = BASE_WEAPON_STATS[weaponId] || { atk: 0, hpPercent: 0 };
+  const weaponObj = WEAPON_MAP[weaponId];
+  const weaponBaseAtk = Number(weaponObj?.baseStat?.value || 0);
+  
+  // 武器の上級ステータス（advancedStat）を解析して変数に格納
+  let weaponHpPercent = 0, weaponAtkPercent = 0, weaponDefPercent = 0;
+  let weaponCritRate = 0, weaponCritDmg = 0;
+  if (weaponObj?.advancedStat) {
+    const adv = weaponObj.advancedStat;
+    // "30.0%" などの文字列から数値を抽出（%があれば100で割って小数にする）
+    const valStr = String(adv.value).replace('%', '');
+    const isPercent = adv.name.includes('%') || adv.name.includes("率") || adv.name.includes("ダメージ");
+    const valNum = Number(valStr) / (isPercent ? 100 : 1);
+    
+    if (adv.name.includes("HP")) weaponHpPercent = valNum;
+    if (adv.name.includes("攻撃")) weaponAtkPercent = valNum;
+    if (adv.name.includes("防御")) weaponDefPercent = valNum;
+    if (adv.name.includes("会心率")) weaponCritRate = valNum;
+    if (adv.name.includes("会心ダメージ")) weaponCritDmg = valNum;
+  }
 
-  let diskAtkPercent = 0;
-  let diskAtkFlat = 0;
-  let diskHpPercent = 0;
-  let diskHpFlat = 0;
-  let diskDefPercent = 0;
-  let diskDefFlat = 0;
-
+  // ③ ディスクステータスの一時変数
+  let diskAtkPercent = 0, diskAtkFlat = 0;
+  let diskHpPercent = 0, diskHpFlat = 0;
+  let diskDefPercent = 0, diskDefFlat = 0;
+  let diskCritRate = 0, diskCritDmg = 0;
+  let diskAnomalyMastery = 0, diskAnomalyProficiency = 0;
+  let diskPenetration = 0, diskEnergyRegen = 0, diskImpact = 0;
   const setCounts: { [key: string]: number } = {};
 
   if (equipments && equipments.length > 0) {
@@ -52,76 +75,106 @@ export const calculateFinalStats = (avatarId: string, weaponData: any, equipment
       const disk = item.Equipment || item.equipment || item;
       if (!disk) return;
 
-      const slot = String(item.Slot || item.slot || "");
       const diskId = Number(disk.Id || disk.id || 0);
+      const diskLevel = Number(disk.Level || disk.level || 0);
+      
+      // 🌟 【重要】メインステータスのレベル倍率を計算（Lv0 = 1倍、Lv15 = 4倍）
+      const mainStatMultiplier = 1 + (0.2 * diskLevel);
 
       if (diskId) {
         const setId = String(Math.floor(diskId / 10));
         setCounts[setId] = (setCounts[setId] || 0) + 1;
       }
 
-      if (slot === "1") diskHpFlat += 2200;
-      if (slot === "2") diskDefFlat += 184;
-      if (slot === "3") diskAtkFlat += 316;
-
+      // メインステータスの処理
       const mainPropKey = Object.keys(disk).find(k => k.toLowerCase() === "mainpropertylist") || "MainPropertyList";
       const mainProps = disk[mainPropKey] || [];
-      
       mainProps.forEach((prop: any) => {
         const propId = String(prop.PropertyId || prop.propertyId || prop.id || "");
-        if (slot === "4" || slot === "5" || slot === "6") {
-          if (propId === "12102") diskAtkPercent += 0.30;
-          if (propId === "11102") diskHpPercent += 0.30;
-          if (propId === "13102") diskDefPercent += 0.30;
-        }
+        // ここで倍率を掛けて、Lv15の実際の数値を算出する
+        const val = (prop.PropertyValue || prop.propertyValue || prop.value || 0) * mainStatMultiplier;
+
+        // 実数系（スロット1, 2, 3 の固定値もこれで自動的に正確な値が足されます）
+        if (propId === "11103") diskHpFlat += val;
+        if (propId === "12103") diskAtkFlat += val;
+        if (propId === "13103") diskDefFlat += val;
+        
+        // パーセント系（JSONでは10000倍で入っているので10000で割る）
+        if (propId === "12102") diskAtkPercent += (val / 10000);
+        if (propId === "11102") diskHpPercent += (val / 10000);
+        if (propId === "13102") diskDefPercent += (val / 10000);
+        if (propId === "20103") diskCritRate += (val / 10000);
+        if (propId === "21103") diskCritDmg += (val / 10000);
       });
 
+      // サブステータスの処理
       const subPropKey = Object.keys(disk).find(k => k.toLowerCase().includes("random") || k.toLowerCase().includes("sub")) || "RandomPropertyList";
       const subProps = disk[subPropKey] || [];
-      
       subProps.forEach((prop: any) => {
         const propId = String(prop.PropertyId || prop.propertyId || prop.id || "");
         const baseValue = prop.PropertyValue || prop.propertyValue || prop.value || 0;
         const level = prop.PropertyLevel || prop.propertyLevel || prop.level || 1;
-        const finalValue = baseValue * level;
+        const finalValue = baseValue * level; // サブステはレベル(強化回数)を掛ける
 
         if (propId === "12102") diskAtkPercent += (finalValue / 10000);
         if (propId === "11102") diskHpPercent += (finalValue / 10000);
         if (propId === "13102") diskDefPercent += (finalValue / 10000);
-
         if (propId === "12103") diskAtkFlat += finalValue;
         if (propId === "11103") diskHpFlat += finalValue;
         if (propId === "13103") diskDefFlat += finalValue;
+        if (propId === "20103") diskCritRate += (finalValue / 10000);
+        if (propId === "21103") diskCritDmg += (finalValue / 10000);
+        if (propId === "31203") diskAnomalyProficiency += finalValue;
       });
     });
   }
 
-  // 🔍 ブラウザの開発者ツール(F12)の「Console」タブに現在のセットIDを表示します
-  console.log("【デバッグ】装備中のセットIDと枚数:", setCounts);
-
-  // 🌟 辞書（SET_BONUS_MAP）に基づく自動加算
+  // ④ セット効果の加算
   Object.entries(setCounts).forEach(([setId, count]) => {
     if (count >= 2) {
-      const bonus = SET_BONUS_MAP[setId];
+      const bonus = SET_BONUS_MAP[setId] as any;
       if (bonus) {
         if (bonus.type === "hpPercent") diskHpPercent += bonus.value;
         if (bonus.type === "atkPercent") diskAtkPercent += bonus.value;
         if (bonus.type === "defPercent") diskDefPercent += bonus.value;
+        if (bonus.type === "critRate") diskCritRate += bonus.value; // 会心率セット対応
+        if (bonus.type === "critDmg") diskCritDmg += bonus.value;   // 会心ダメージセット対応
       }
     }
   });
 
-  const baseAtk = charBase.atk + weaponBase.atk;
-  const finalAtk = Math.floor(baseAtk * (1 + diskAtkPercent)) + diskAtkFlat;
+  // ⑤ 最終計算 (キャラ基礎 + 武器補正 + ディスク補正)
+  const baseAtk = charBase.atk + weaponBaseAtk;
+  const finalAtk = Math.floor(baseAtk * (1 + diskAtkPercent + weaponAtkPercent)) + diskAtkFlat;
   
-  const totalHpPercent = diskHpPercent + (weaponBase.hpPercent || 0);
-  const finalHp = charBase.hp + Math.ceil(charBase.hp * totalHpPercent) + diskHpFlat;
+  const finalHp = charBase.hp + Math.ceil(charBase.hp * (diskHpPercent + weaponHpPercent)) + diskHpFlat;
+  const finalDef = charBase.def + Math.ceil(charBase.def * (diskDefPercent + weaponDefPercent)) + diskDefFlat;
+
+  const finalCritRate = charBase.critRate + weaponCritRate + diskCritRate;
+  const finalCritDmg = charBase.critDmg + weaponCritDmg + diskCritDmg;
   
-  const finalDef = charBase.def + Math.ceil(charBase.def * diskDefPercent) + diskDefFlat;
+  const finalAnomalyMastery = charBase.anomalyMastery + diskAnomalyMastery;
+  const finalAnomalyProficiency = charBase.anomalyProficiency + diskAnomalyProficiency;
+  const finalPenetration = charBase.penetration + diskPenetration;
+
+  // キャラクターごとの基礎透徹力（固定値）があればベースにする
+  let calculatedPenetration = charBase.penetration + diskPenetration;
+  // HPと攻撃力から割合で加算
+  const bonusFromHp = finalHp * 0.0784;  // HPの7.84%
+  const bonusFromAtk = finalAtk * 0.512; // 攻撃力の51.2%
+  calculatedPenetration += (bonusFromHp + bonusFromAtk);
 
   return {
     hp: charBase.hp > 0 ? finalHp.toLocaleString() : "---",
     atk: baseAtk > 0 ? finalAtk.toLocaleString() : "---",
     def: charBase.def > 0 ? finalDef.toLocaleString() : "---",
+    impact: charBase.impact > 0 ? Math.floor(charBase.impact + diskImpact).toString() : "---",
+    critRate: charBase.critRate > 0 ? (finalCritRate * 100).toFixed(1) + "%" : "---",
+    critDmg: charBase.critDmg > 0 ? (finalCritDmg * 100).toFixed(1) + "%" : "---",
+    anomalyMastery: charBase.anomalyMastery > 0 ? Math.floor(finalAnomalyMastery).toString() : "---",
+    anomalyProficiency: charBase.anomalyProficiency > 0 ? Math.floor(finalAnomalyProficiency).toString() : "---",
+    energyRegen: charBase.energyRegen > 0 ? charBase.energyRegen.toFixed(1) : "---",
+    // 計算された透徹力を四捨五入（または切り捨て）して文字列として返す
+    penetration: calculatedPenetration > 0 ? Math.floor(calculatedPenetration).toString() : "---",
   };
 };
