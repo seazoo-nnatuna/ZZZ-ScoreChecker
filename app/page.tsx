@@ -10,6 +10,7 @@ import UidForm from "./components/UidForm";
 import ScoreDisplay from "./components/ScoreDisplay";
 import DiskList from "./components/DiskList";
 import CharacterImageBanner from "./components/CharacterImageBanner";
+import CharacterTabs from "./components/CharacterTabs";
 
 export default function Home() {
   const [uid, setUid] = useState("");
@@ -52,41 +53,13 @@ export default function Home() {
 
       {avatarList.length > 0 && (
         <div className="w-full max-w-4xl space-y-4">
-          {/* ▼ 復活させたキャラ切り替えタブ ▼ */}
-          <div className="flex bg-zinc-900 p-1 rounded-xl border border-zinc-800 gap-1 overflow-x-auto scrollbar-hide">
-            {avatarList.map((avatar: any, index: number) => {
-              const id = getAvatarId(avatar);
-              const charData = CHARACTER_MAP[id]; 
-              const name = charData?.name || `ID: ${id}`;
-              const iconUrl = charData?.iconUrl; 
-              const isSelected = index === selectedIndex;
-              
-              return (
-                <button
-                  key={index}
-                  onClick={() => setSelectedIndex(index)}
-                  className={`flex items-center justify-center gap-2 flex-1 min-w-[max-content] py-2 px-3 text-xs font-bold rounded-lg transition-all ${
-                    isSelected ? "bg-yellow-400 text-black font-black" : "text-zinc-400 hover:bg-zinc-800 hover:text-white"
-                  }`}
-                >
-                  {iconUrl && (
-                    <div className="relative w-5 h-5 overflow-hidden rounded-full border border-black/20 bg-black shrink-0">
-                      <Image
-                        src={iconUrl}
-                        alt={name}
-                        fill
-                        className="object-cover"
-                        sizes="20px"
-                      />
-                    </div>
-                  )}
-                  <span>{name.split("（")[0]}</span>
-                </button>
-              );
-            })}
-          </div>
-          {/* ▲ ここまで ▲ */}
-
+          
+          {/* キャラクター選択タブ */}
+          <CharacterTabs 
+            avatarList={avatarList} 
+            selectedIndex={selectedIndex} 
+            setSelectedIndex={setSelectedIndex} 
+          />
           
           {/* キャラ切り替えタブ (既存のまま) */}
           <div className="flex bg-zinc-900 p-1 rounded-xl border border-zinc-800 gap-1 overflow-x-auto scrollbar-hide">

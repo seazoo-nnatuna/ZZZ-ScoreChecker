@@ -164,17 +164,48 @@ export const calculateFinalStats = (avatarId: string, weaponData: any, equipment
   const bonusFromAtk = finalAtk * 0.512; // 攻撃力の51.2%
   calculatedPenetration += (bonusFromHp + bonusFromAtk);
 
+  // 👇 🌟 この1行を追加します！
+  const finalEnergyRegen = charBase.energyRegen + diskEnergyRegen;
+
+  // 🌟 追加：ボーナス（緑色で表示する上昇分）を計算する
+  const bonusHp = finalHp - charBase.hp;
+  const bonusAtk = finalAtk - baseAtk; // 攻撃力は「キャラ基礎＋武器基礎」がベースになります
+  const bonusDef = finalDef - charBase.def;
+  const bonusAnomalyMastery = finalAnomalyMastery - charBase.anomalyMastery;
+  const bonusEnergyRegen = finalEnergyRegen - charBase.energyRegen;
+
+  // 🌟 変更：単なる文字列ではなく、{ final, base, bonus } のオブジェクト形式で返す
   return {
-    hp: charBase.hp > 0 ? finalHp.toLocaleString() : "---",
-    atk: baseAtk > 0 ? finalAtk.toLocaleString() : "---",
-    def: charBase.def > 0 ? finalDef.toLocaleString() : "---",
-    impact: charBase.impact > 0 ? Math.floor(charBase.impact + diskImpact).toString() : "---",
-    critRate: charBase.critRate > 0 ? (finalCritRate * 100).toFixed(1) + "%" : "---",
-    critDmg: charBase.critDmg > 0 ? (finalCritDmg * 100).toFixed(1) + "%" : "---",
-    anomalyMastery: charBase.anomalyMastery > 0 ? Math.floor(finalAnomalyMastery).toString() : "---",
-    anomalyProficiency: charBase.anomalyProficiency > 0 ? Math.floor(finalAnomalyProficiency).toString() : "---",
-    energyRegen: charBase.energyRegen > 0 ? charBase.energyRegen.toFixed(1) : "---",
-    // 計算された透徹力を四捨五入（または切り捨て）して文字列として返す
-    penetration: calculatedPenetration > 0 ? Math.floor(calculatedPenetration).toString() : "---",
+    hp: { 
+      final: charBase.hp > 0 ? finalHp.toLocaleString() : "---",
+      base: charBase.hp > 0 ? charBase.hp.toLocaleString() : "",
+      bonus: bonusHp > 0 ? `+${bonusHp.toLocaleString()}` : ""
+    },
+    atk: { 
+      final: baseAtk > 0 ? finalAtk.toLocaleString() : "---",
+      base: baseAtk > 0 ? baseAtk.toLocaleString() : "",
+      bonus: bonusAtk > 0 ? `+${bonusAtk.toLocaleString()}` : ""
+    },
+    def: { 
+      final: charBase.def > 0 ? finalDef.toLocaleString() : "---",
+      base: charBase.def > 0 ? charBase.def.toLocaleString() : "",
+      bonus: bonusDef > 0 ? `+${bonusDef.toLocaleString()}` : ""
+    },
+    // 以下、緑のボーナス表記がない（または％表記の）ステータスは final のみ返す
+    impact: { final: charBase.impact > 0 ? Math.floor(charBase.impact + diskImpact).toString() : "---" },
+    critRate: { final: charBase.critRate > 0 ? (finalCritRate * 100).toFixed(1) + "%" : "---" },
+    critDmg: { final: charBase.critDmg > 0 ? (finalCritDmg * 100).toFixed(1) + "%" : "---" },
+    anomalyMastery: { 
+      final: charBase.anomalyMastery > 0 ? Math.floor(finalAnomalyMastery).toString() : "---",
+      base: charBase.anomalyMastery > 0 ? Math.floor(charBase.anomalyMastery).toString() : "",
+      bonus: bonusAnomalyMastery > 0 ? `+${Math.floor(bonusAnomalyMastery).toString()}` : ""
+    },
+    anomalyProficiency: { final: charBase.anomalyProficiency > 0 ? Math.floor(finalAnomalyProficiency).toString() : "---" },
+    penetration: { final: charBase.penetration >= 0 ? Math.floor(finalPenetration).toString() : "---" },
+    energyRegen: { 
+      final: charBase.energyRegen > 0 ? finalEnergyRegen.toFixed(2) : "---",
+      base: charBase.energyRegen > 0 ? charBase.energyRegen.toFixed(2) : "",
+      bonus: bonusEnergyRegen > 0 ? `+${bonusEnergyRegen.toFixed(2)}` : ""
+    },
   };
 };

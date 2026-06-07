@@ -4,29 +4,30 @@ export const CHARACTER_MAP: { [key: string]: { name: string; iconUrl: string; ba
   "1051": { 
     name: "イドリー・マーフィー", 
     // ※ここに実際のHoYoLABなどの画像URLを設定します
-    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/icon/face_1051.png",
-    bannerImageUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/banner/banner_1051.webp" 
+    iconUrl: "https://res.cloudinary.com/dps1wkpsy/image/upload/q_auto/f_auto/v1780842599/face_1051_ps774e.png",
+    bannerImageUrl: "https://res.cloudinary.com/dps1wkpsy/image/upload/q_auto/f_auto/v1780842613/banner_1051_bmvklx.webp" 
   },
   "1321": { 
     name: "ID: 1321", 
-    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/icon/face_1321.png" 
+    iconUrl: "https://res.cloudinary.com/dps1wkpsy/image/upload/q_auto/f_auto/v1780842598/face_1321_fc6cko.png" 
   },
   "1371": { 
     name: "ID: 1371", 
-    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/icon/face_1371.png" 
+    iconUrl: "https://res.cloudinary.com/dps1wkpsy/image/upload/q_auto/f_auto/v1780842598/face_1371_ic7luk.png" 
   },
   "1301": { 
     name: "ID: 1301", 
-    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/icon/face_1301.png", 
-    bannerImageUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/banner/banner_1301.webp" 
+    iconUrl: "https://res.cloudinary.com/dps1wkpsy/image/upload/q_auto/f_auto/v1780842598/face_1301_uzzd9v.png", 
+    bannerImageUrl: "https://res.cloudinary.com/dps1wkpsy/image/upload/q_auto/f_auto/v1780842614/banner_1301_gznlol.webp" 
   },
   "1501": { 
     name: "ID: 1501", 
-    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/icon/face_1501.png" 
+    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/icon/face_1501.png", 
+    bannerImageUrl: "https://res.cloudinary.com/dps1wkpsy/image/upload/q_auto/f_auto/v1780843342/banner_1501_s6qmkg.webp" 
   },
   "1471": { 
     name: "ID: 1471", 
-    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/agent/icon/face_1471.png" 
+    iconUrl: "https://res.cloudinary.com/dps1wkpsy/image/upload/q_auto/f_auto/v1780842600/face_1471_ynacfe.png" 
   },
 };
 
@@ -41,7 +42,7 @@ export const WEAPON_MAP: {
 } = {
   "14105": { 
     name: "セイレーンクレードル", 
-    iconUrl: "https://zxoukcoljwtsqwixjjdy.supabase.co/storage/v1/object/public/weapon/icon/weapon_14105.webp",
+    iconUrl: "https://res.cloudinary.com/dps1wkpsy/image/upload/q_auto/f_auto/v1780842688/weapon_14105_oyhd0n.webp",
     // 🌟 追加：Lv60時の基礎ステータスと上級ステータスをここに直接書きます
     baseStat: { name: "基礎攻撃力", value: 714 },
     advancedStat: { name: "HP%", value: "30.0%" } // ※数値は実際のゲームデータに合わせて変更してください
